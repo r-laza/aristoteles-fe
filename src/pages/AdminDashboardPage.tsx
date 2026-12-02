@@ -207,7 +207,12 @@ export function AdminDashboardPage() {
                 </article>
               ))}
             </section>
-            <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+            <div className="mt-6">
+              <Panel title={t("adminDashboard.enrollmentComparisonTable")}>
+                <BranchEnrollmentTable data={dashboard.enrollmentComparison} />
+              </Panel>
+            </div>
+            <div className="mt-6">
               <Panel title={t("adminDashboard.enrollmentByBranch")}>
                 <p className="mb-5 text-sm text-slate-500">
                   {t("adminDashboard.chartStudentTotal", {
@@ -215,9 +220,6 @@ export function AdminDashboardPage() {
                   })}
                 </p>
                 <BranchEnrollmentChart data={dashboard.enrollmentComparison} />
-              </Panel>
-              <Panel title={t("adminDashboard.enrollmentComparisonTable")}>
-                <BranchEnrollmentTable data={dashboard.enrollmentComparison} />
               </Panel>
             </div>
             <div className="mt-6 grid gap-6 xl:grid-cols-2">

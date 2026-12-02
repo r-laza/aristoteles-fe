@@ -130,7 +130,9 @@ export type ReceiptInput = {
 export type PaymentReceipt = {
   paymentId: number;
   receiptNumber: string;
+  transactionReceiptNumber: string;
   generatedAt: string;
+  academyRuc: string | null;
   payer: {
     name: string;
     documentType: ReceiptDocumentType;
@@ -139,12 +141,13 @@ export type PaymentReceipt = {
     relationshipOther: string | null;
     phone: string | null;
   };
-  student: { name: string; group: string; cycle: string };
+  student: { name: string; group: string; branch: string; cycle: string };
   payment: {
     date: string;
     method: PaymentMethod;
     reference: string | null;
     amount: string;
+    transactionTotal: string;
   };
   obligation: {
     paymentType: PaymentType;
@@ -154,6 +157,16 @@ export type PaymentReceipt = {
     discountAmount: string;
     paidAmount: string;
   };
+  obligations: Array<{
+    paymentType: PaymentType;
+    period: string | null;
+    name: string | null;
+    originalAmount: string;
+    discountAmount: string;
+    finalAmount: string;
+    paidAmount: string;
+    remainingBalance: string;
+  }>;
 };
 export const paymentsApi = {
   balances: (id: number) => api<Balances>(`/api/admin/payments/cycles/${id}`),

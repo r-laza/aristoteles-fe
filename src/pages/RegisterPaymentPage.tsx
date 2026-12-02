@@ -13,9 +13,9 @@ import { PaymentDialog } from "../features/payments/PaymentDialog";
 import { PaymentHistory } from "../features/payments/PaymentHistory";
 import { uploadPaymentEvidence } from "../features/payments/paymentFeedback";
 import {
-  downloadReceiptPdf,
-  viewReceiptPdf,
-} from "../features/payments/receiptPdf";
+  downloadThermalReceiptPdf,
+  viewThermalReceiptPdf,
+} from "../features/payments/thermalReceiptPdf";
 import { money } from "../features/payments/formatting";
 import { t } from "../lib/i18n";
 import {
@@ -461,7 +461,7 @@ export function RegisterPaymentPage() {
                   setDownloading(true);
                   setDownloadError("");
                   try {
-                    await viewReceiptPdf(
+                    await viewThermalReceiptPdf(
                       await paymentsApi.receipt(completed.payments[0].id),
                     );
                   } catch {
@@ -481,7 +481,7 @@ export function RegisterPaymentPage() {
                   setDownloading(true);
                   setDownloadError("");
                   try {
-                    await downloadReceiptPdf(
+                    await downloadThermalReceiptPdf(
                       await paymentsApi.receipt(completed.payments[0].id),
                     );
                   } catch {

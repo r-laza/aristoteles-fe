@@ -225,7 +225,7 @@ test("confirmed registration opens history and refreshes balances without leavin
     "../features/payments/PaymentDialog": { PaymentDialog: () => null },
     "../features/payments/PaymentHistory": { PaymentHistory },
     "../features/payments/paymentFeedback": { uploadPaymentEvidence },
-    "../features/payments/receiptPdf": {},
+    "../features/payments/thermalReceiptPdf": {},
     "../features/payments/formatting": { money: (value) => value },
     "../lib/i18n": { t: (key) => key },
     "../services/payments.api": { paymentsApi: api },
@@ -291,7 +291,7 @@ test("history refresh sorts by creation time and removes highlighting after five
         },
       },
       "./ReceiptDialog": { ReceiptDialog: () => null },
-      "./receiptPdf": {},
+      "./thermalReceiptPdf": {},
       "./paymentFeedback": { newestPaymentsFirst, PAYMENT_HIGHLIGHT_MS },
     },
     {

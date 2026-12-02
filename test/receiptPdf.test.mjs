@@ -7,7 +7,7 @@ test("receipt PDF displays the representative WhatsApp information", async () =>
     await readFile(new URL("../src/locales/es.json", import.meta.url), "utf8"),
   );
   const source = await readFile(
-    new URL("../src/features/payments/receiptPdf.ts", import.meta.url),
+    new URL("../src/features/payments/thermalReceiptPdf.ts", import.meta.url),
     "utf8",
   );
 
@@ -19,11 +19,11 @@ test("receipt PDF displays the representative WhatsApp information", async () =>
   assert.match(source, /t\("receipts\.notRegistered"\)/);
 });
 
-test("view and download use the same receipt PDF builder", async () => {
+test("view, download and print use the same thermal receipt builder", async () => {
   const source = await readFile(
-    new URL("../src/features/payments/receiptPdf.ts", import.meta.url),
+    new URL("../src/features/payments/thermalReceiptPdf.ts", import.meta.url),
     "utf8",
   );
   const sharedBuilderCalls = source.match(/await createReceiptPdf\(receipt\)/g);
-  assert.equal(sharedBuilderCalls?.length, 2);
+  assert.equal(sharedBuilderCalls?.length, 3);
 });

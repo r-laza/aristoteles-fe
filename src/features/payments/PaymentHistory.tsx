@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Download, Eye, FilePlus2, Paperclip } from "lucide-react";
+import { Download, Eye, FilePlus2, Paperclip, Printer } from "lucide-react";
 import { t } from "../../lib/i18n";
 import { formatCycleDate } from "../cycles/cycles";
 import {
@@ -9,7 +9,11 @@ import {
 } from "../../services/payments.api";
 import { money, periodLabel } from "./formatting";
 import { ReceiptDialog } from "./ReceiptDialog";
-import { downloadReceiptPdf, viewReceiptPdf } from "./receiptPdf";
+import {
+  downloadThermalReceiptPdf,
+  printThermalReceiptPdf,
+  viewThermalReceiptPdf,
+} from "./thermalReceiptPdf";
 import { newestPaymentsFirst, PAYMENT_HIGHLIGHT_MS } from "./paymentFeedback";
 
 export function PaymentHistory({
@@ -64,13 +68,17 @@ export function PaymentHistory({
     return () => window.clearTimeout(timer);
   }, [highlightedIds]);
 
-  async function handleReceipt(payment: Payment, mode: "view" | "download") {
+  async function handleReceipt(
+    payment: Payment,
+    mode: "view" | "download" | "thermal",
+  ) {
     setBusyId(payment.id);
     setMessage("");
     try {
       const receipt = await paymentsApi.receipt(payment.id);
-      if (mode === "view") await viewReceiptPdf(receipt);
-      else await downloadReceiptPdf(receipt);
+      if (mode === "view") await viewThermalReceiptPdf(receipt);
+      else if (mode === "thermal") await printThermalReceiptPdf(receipt);
+      else await downloadThermalReceiptPdf(receipt);
     } catch {
       setMessage(t("receipts.downloadError"));
     } finally {
@@ -117,7 +125,7 @@ export function PaymentHistory({
                   "historyAmount",
                   "method",
                   "receiptNumber",
-                  "actions",
+                  "ticketColumn",
                 ].map((key) => (
                   <th key={key} className="px-4 py-3">
                     {t(`payments.${key}`)}
@@ -178,6 +186,20 @@ export function PaymentHistory({
                             className="rounded-lg p-2 text-sky-700 hover:bg-sky-50 disabled:opacity-50"
                           >
                             <Download size={18} aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busyId === payment.id}
+                            onClick={() =>
+                              void handleReceipt(payment, "thermal")
+                            }
+                            aria-label={t("receipts.printTicketNumber", {
+                              number: payment.receiptNumber,
+                            })}
+                            title={t("receipts.printTicket")}
+                            className="rounded-lg p-2 text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+                          >
+                            <Printer size={18} aria-hidden="true" />
                           </button>
                         </>
                       ) : (

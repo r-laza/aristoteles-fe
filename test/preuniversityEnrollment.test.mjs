@@ -2,16 +2,24 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const page = readFileSync(new URL("../src/pages/CycleEnrollmentsPage.tsx", import.meta.url), "utf8");
+const page = readFileSync(
+  new URL("../src/pages/CycleEnrollmentsPage.tsx", import.meta.url),
+  "utf8",
+);
+const cycleForm = readFileSync(
+  new URL("../src/features/cycles/CycleForm.tsx", import.meta.url),
+  "utf8",
+);
 
-test("Preuniversitario selects a student-specific one to three installment plan", () => {
-  assert.match(page, /cycle\.category === "PREUNIVERSITY"/);
+test("Summer selects a student-specific one to three installment plan", () => {
+  assert.match(page, /cycle\.cycleType === "SUMMER"/);
   assert.match(page, /\[1, 2, 3\]\.map/);
   assert.match(page, /preuniversityInstallments/);
 });
 
-test("student plan supports the fifteenth and last calendar day", () => {
-  assert.match(page, /value="FIFTEENTH"/);
-  assert.match(page, /value="LAST_DAY"/);
-  assert.match(page, /preuniversityDueRule/);
+test("cycle configures the fifteenth or last calendar day", () => {
+  assert.match(cycleForm, /value="FIFTEENTH"/);
+  assert.match(cycleForm, /value="LAST_DAY"/);
+  assert.match(cycleForm, /pensionDueRule/);
+  assert.doesNotMatch(page, /id="preuniversity-due-rule"/);
 });

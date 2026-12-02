@@ -11,14 +11,13 @@ import {
   type ReceiptDocumentType,
   type ReceiptRelationship,
 } from "../../services/payments.api";
-import { ApiError } from "../../services/api";
-import { enrollmentErrorKey } from "../cycles/enrollment";
 import { money, periodLabel } from "./formatting";
 import {
   payerFieldValue,
   validatePayerInformation,
   type PayerFieldErrors,
 } from "./payerValidation";
+import { paymentErrorKey } from "./paymentErrors";
 
 const keyFor = (charge: Obligation) =>
   `${charge.paymentType}:${charge.period ?? "enrollment"}`;
@@ -49,15 +48,17 @@ export function RegisterPayment({
   );
   const [payerRelationship, setPayerRelationship] =
     useState<ReceiptRelationship>(row.student.relationship);
-  const [paymentMethod, setPaymentMethod] = useState<(typeof methods)[number]>(
-    "CASH",
-  );
+  const [paymentMethod, setPaymentMethod] =
+    useState<(typeof methods)[number]>("CASH");
   const pending = useMemo(
     () => row.obligations.filter((charge) => Number(charge.balance) > 0),
     [row.obligations],
   );
   const pensionCharges = pending.filter(
     (charge) => charge.paymentType === "PENSION",
+  );
+  const moduleCharge = pending.find(
+    (charge) => charge.paymentType === "ENROLLMENT",
   );
   const [selected, setSelected] = useState<string[]>(
     pending[0] ? [keyFor(pending[0])] : [],
@@ -68,6 +69,18 @@ export function RegisterPayment({
   const totalBalance = sum(selectedCharges, "balance");
   const [amount, setAmount] = useState(totalBalance.toFixed(2));
   const multiple = selectedCharges.length > 1;
+  const lastSelected = selectedCharges[selectedCharges.length - 1];
+  const lastMinimum = lastSelected
+    ? Math.min(Number(lastSelected.balance), 10)
+    : 0;
+  const minimumPayment =
+    selectedCharges.length === 0
+      ? 0
+      : selectedCharges.length === 1
+        ? selectedCharges[0].paymentType === "ENROLLMENT"
+          ? Number(selectedCharges[0].balance)
+          : lastMinimum
+        : sum(selectedCharges.slice(0, -1), "balance") + lastMinimum;
 
   const applySelection = (keys: string[]) => {
     setSelected(keys);
@@ -82,11 +95,24 @@ export function RegisterPayment({
   const choose = (charge: Obligation) => {
     const key = keyFor(charge);
     setError("");
-    applySelection(
-      selected.includes(key)
-        ? selected.filter((value) => value !== key)
-        : [...selected, key],
-    );
+    if (selected.includes(key)) {
+      applySelection(
+        charge.paymentType === "ENROLLMENT"
+          ? selected.filter(
+              (value) =>
+                value !== key && !value.startsWith("PENSION:"),
+            )
+          : selected.filter((value) => value !== key),
+      );
+      return;
+    }
+    applySelection([
+      ...selected,
+      ...(charge.paymentType === "PENSION" && moduleCharge
+        ? [keyFor(moduleCharge)]
+        : []),
+      key,
+    ].filter((value, index, values) => values.indexOf(value) === index));
   };
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -94,37 +120,47 @@ export function RegisterPayment({
     if (submitting.current) return;
     const data = new FormData(event.currentTarget);
     const amountNumber = Number(amount);
-    if (
-      selectedCharges.length === 0 ||
-      !Number.isFinite(amountNumber) ||
-      amountNumber <= 0 ||
-      Math.round(amountNumber * 100) > Math.round(totalBalance * 100)
-    ) {
-      setError(t("payments.overpayment"));
+    if (selectedCharges.length === 0 || !Number.isFinite(amountNumber)) {
+      setError(t("payments.invalidAmount"));
       return;
     }
     if (
-      multiple &&
-      Math.round(amountNumber * 100) !== Math.round(totalBalance * 100)
+      moduleCharge &&
+      selectedCharges.some((charge) => charge.paymentType === "PENSION") &&
+      !selectedCharges.some((charge) => charge.paymentType === "ENROLLMENT")
     ) {
-      setError(t("payments.multipleFullPayment"));
+      setError(t("payments.moduleRequiredBeforePension"));
+      return;
+    }
+    if (Math.round(amountNumber * 100) < Math.round(minimumPayment * 100)) {
+      setError(
+        t("payments.belowSequentialMinimum", {
+          amount: money(minimumPayment.toFixed(2)),
+        }),
+      );
+      return;
+    }
+    if (Math.round(amountNumber * 100) > Math.round(totalBalance * 100)) {
+      setError(
+        t("payments.exceedsSelectedBalance", {
+          amount: money(totalBalance.toFixed(2)),
+        }),
+      );
       return;
     }
     const payerName = payerFieldValue(String(data.get("payerName") ?? ""));
     const payerDocumentNumber = payerFieldValue(
       String(data.get("payerDocumentNumber") ?? ""),
     );
-    const payerRelationshipOther = payerFieldValue(String(
-      data.get("payerRelationshipOther") ?? "",
-    ));
+    const payerRelationshipOther = payerFieldValue(
+      String(data.get("payerRelationshipOther") ?? ""),
+    );
     const evidence = data.get("evidence");
     if (
       evidence instanceof File &&
       evidence.size > 0 &&
       (evidence.size > 5 * 1024 * 1024 ||
-        !["image/jpeg", "image/png", "application/pdf"].includes(
-          evidence.type,
-        ))
+        !["image/jpeg", "image/png", "application/pdf"].includes(evidence.type))
     ) {
       setError(t("payments.invalidEvidence"));
       return;
@@ -170,18 +206,7 @@ export function RegisterPayment({
       );
     } catch (cause) {
       submitting.current = false;
-      setError(
-        t(
-          cause instanceof ApiError &&
-            (cause.code?.startsWith("ENROLLMENT_") ||
-              cause.code === "STUDENT_ACTIVE_CYCLE_ENROLLMENT" ||
-              cause.code === "CYCLE_NOT_ACTIVE")
-            ? enrollmentErrorKey(cause)
-            : cause instanceof ApiError && cause.status === 409
-            ? "payments.obligationChanged"
-            : "payments.saveError",
-        ),
-      );
+      setError(t(paymentErrorKey(cause)));
     } finally {
       setBusy(false);
       onBusyChange?.(false);
@@ -263,7 +288,7 @@ export function RegisterPayment({
                 name="payerDocumentType"
                 value={documentType}
                 onChange={(event) => {
-                  setDocumentType(event.target.value as ReceiptDocumentType)
+                  setDocumentType(event.target.value as ReceiptDocumentType);
                   setPayerErrors((current) => ({
                     ...current,
                     payerDocumentNumber: undefined,
@@ -380,12 +405,10 @@ export function RegisterPayment({
                   type="button"
                   className="text-sky-700 hover:text-sky-900"
                   onClick={() =>
-                    applySelection(
-                      [
-                        ...selected.filter((key) => !key.startsWith("PENSION:")),
-                        ...pensionCharges.map((charge) => keyFor(charge)),
-                      ],
-                    )
+                    applySelection([
+                      ...selected.filter((key) => !key.startsWith("PENSION:")),
+                      ...pensionCharges.map((charge) => keyFor(charge)),
+                    ])
                   }
                 >
                   {t("payments.selectAll")}
@@ -501,8 +524,12 @@ export function RegisterPayment({
                 value={money(sum(selectedCharges, "amountPaid").toFixed(2))}
               />
               <SummaryRow
+                label={t("payments.minimumPayment")}
+                value={money(minimumPayment.toFixed(2))}
+              />
+              <SummaryRow
                 strong
-                label={t("payments.totalToPay")}
+                label={t("payments.maximumPayment")}
                 value={money(totalBalance.toFixed(2))}
               />
             </dl>
@@ -517,18 +544,17 @@ export function RegisterPayment({
               id="payment-amount"
               name="amount"
               type="number"
-              min="0.01"
+              min={minimumPayment.toFixed(2)}
               max={totalBalance.toFixed(2)}
               step="0.01"
               required
-              readOnly={multiple}
               value={amount}
               onChange={(event) => setAmount(event.target.value)}
-              className={`field ${multiple ? "bg-slate-50" : ""}`}
+              className="field"
             />
             {multiple && (
               <p className="mt-1 text-xs text-slate-500">
-                {t("payments.multipleFullPaymentHelp")}
+                {t("payments.sequentialPaymentHelp")}
               </p>
             )}
           </div>

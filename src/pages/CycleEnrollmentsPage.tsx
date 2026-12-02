@@ -8,9 +8,7 @@ import {
 } from "react-router-dom";
 import { AppLayout } from "../components/layout/AppLayout";
 import { CycleModal } from "../features/cycles/CycleModal";
-import {
-  calculateFixedDiscount,
-} from "../features/cycles/enrollment";
+import { calculateFixedDiscount } from "../features/cycles/enrollment";
 import {
   cycleApi,
   formatCycleDate,
@@ -49,13 +47,10 @@ export function EnrollmentConfirmation({
   onClose: () => void;
 }) {
   const navigate = useNavigate();
-  const [busy, setBusy] = useState(false);
+  const busy = false;
   const [error, setError] = useState("");
   const [pensionDiscountAmount, setPensionDiscountAmount] = useState("0.00");
   const [preuniversityInstallments, setPreuniversityInstallments] = useState(1);
-  const [preuniversityDueRule, setPreuniversityDueRule] = useState<
-    "FIFTEENTH" | "LAST_DAY"
-  >("FIFTEENTH");
   const pensionDiscount = calculateFixedDiscount(
     Number(group.pension?.amount ?? 0),
     pensionDiscountAmount,
@@ -80,7 +75,7 @@ export function EnrollmentConfirmation({
       pensionDiscountAmount || "0",
       String(data.get("discountReason") ?? "").trim(),
       preuniversityInstallments,
-      preuniversityDueRule,
+      cycle.pensionDueRule ?? "FIFTEENTH",
     );
     window.sessionStorage.setItem(ENROLLMENT_DRAFT_KEY, JSON.stringify(draft));
     onClose();
@@ -121,12 +116,12 @@ export function EnrollmentConfirmation({
           ))}
         </dl>
         <fieldset disabled={busy} className="space-y-4">
-          {cycle.category === "PREUNIVERSITY" && (
+          {cycle.cycleType === "SUMMER" && (
             <section className="rounded-xl border border-slate-200 p-4">
               <h3 className="font-semibold text-sky-950">
                 {t("enrollmentPage.installmentPlan")}
               </h3>
-              <div className="mt-3 grid gap-4 sm:grid-cols-2">
+              <div className="mt-3">
                 <div>
                   <label
                     htmlFor="preuniversity-installments"
@@ -147,27 +142,6 @@ export function EnrollmentConfirmation({
                         {count}
                       </option>
                     ))}
-                  </select>
-                </div>
-                <div>
-                  <label
-                    htmlFor="preuniversity-due-rule"
-                    className="field-label"
-                  >
-                    {t("enrollmentPage.installmentDueDate")}
-                  </label>
-                  <select
-                    id="preuniversity-due-rule"
-                    className="field"
-                    value={preuniversityDueRule}
-                    onChange={(event) =>
-                      setPreuniversityDueRule(
-                        event.target.value as "FIFTEENTH" | "LAST_DAY",
-                      )
-                    }
-                  >
-                    <option value="FIFTEENTH">{t("cycles.fifteenth")}</option>
-                    <option value="LAST_DAY">{t("cycles.lastDay")}</option>
                   </select>
                 </div>
               </div>

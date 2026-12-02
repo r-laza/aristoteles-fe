@@ -80,8 +80,8 @@ export function BranchEnrollmentChart({
           </span>
         ))}
       </div>
-      <div className="overflow-x-auto pb-2">
-        <div className="grid h-72 items-end gap-5" style={{ gridTemplateColumns: `repeat(${data.rows.length}, minmax(110px, 1fr))`, minWidth: `max(100%, ${data.rows.length * 130}px)` }}>
+      <div className="min-w-0 overflow-hidden pb-2">
+        <div className="grid h-72 min-w-0 items-end gap-2 sm:gap-4" style={{ gridTemplateColumns: `repeat(${data.rows.length}, minmax(0, 1fr))` }}>
           {data.rows.map((row) => (
             <div key={row.groupId} className="flex h-full min-w-0 flex-col justify-end">
               <strong className="mb-2 text-center text-sm tabular-nums text-sky-950">{row.total}</strong>
@@ -108,12 +108,12 @@ export function BranchEnrollmentTable({
 }) {
   if (!data.branches.length || !data.rows.length) return <ChartEmpty />;
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-200">
-      <table className="w-full min-w-[560px] text-left text-sm">
+    <div className="max-w-full overflow-x-auto rounded-xl border border-slate-200">
+      <table className="w-full min-w-full text-left text-sm">
         <thead className="bg-slate-50 text-slate-600">
           <tr>
             <th className="px-4 py-3">{t("adminDashboard.group")}</th>
-            {data.branches.map((branch) => <th key={branch.id} className="px-4 py-3 text-center">{branch.name}</th>)}
+            {data.branches.map((branch) => <th key={branch.id} className="break-words px-2 py-3 text-center sm:px-4">{branch.name}</th>)}
             <th className="px-4 py-3 text-center">{t("adminDashboard.total")}</th>
           </tr>
         </thead>

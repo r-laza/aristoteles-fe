@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useAuth } from "../../auth/useAuth";
-import { Bell, Menu, LogOut } from "lucide-react";
+import { Menu, LogOut } from "lucide-react";
 import { t } from "../../lib/i18n";
 
 type TopbarProps = {
@@ -53,15 +53,6 @@ export function Topbar({
         </button>
 
         <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3">
-          <button
-            type="button"
-            aria-label={t("dashboard.notifications")}
-            className={`relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-700 transition-colors hover:bg-sky-50 hover:text-sky-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${glassStyle}`}
-          >
-            <Bell size={18} />
-            <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-amber-400 ring-2 ring-white/70" />
-          </button>
-
           <div
             className={`flex h-10 min-w-0 items-center gap-2 rounded-full px-1 sm:pr-3 ${glassStyle}`}
           >

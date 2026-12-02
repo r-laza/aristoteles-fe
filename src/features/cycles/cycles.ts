@@ -7,6 +7,9 @@ export type AcademicCycle = {
   feeId: number | null;
   fee: EnrollmentFee | null;
   category: CycleCategory;
+  cycleType: AcademicCycleType;
+  paymentType: CyclePaymentType;
+  pensionDueRule: PreuniversityDueRule | null;
   preuniversityFee: string | null;
   preuniversityInstallments: number | null;
   preuniversityDueRule: PreuniversityDueRule | null;
@@ -16,6 +19,8 @@ export type AcademicCycle = {
   status: "UPCOMING" | "ACTIVE" | "CLOSED";
 };
 export type CycleCategory = "SCHOOL" | "PREUNIVERSITY";
+export type AcademicCycleType = "ANNUAL" | "SUMMER";
+export type CyclePaymentType = "MONTHLY" | "INSTALLMENTS";
 export type PreuniversityDueRule = "FIFTEENTH" | "LAST_DAY";
 export type CycleStatus = "active" | "upcoming" | "closed";
 
@@ -48,6 +53,9 @@ type CycleResponse = {
   feeId: number | null;
   fee: EnrollmentFee | null;
   category: CycleCategory;
+  cycleType: AcademicCycleType;
+  paymentType: CyclePaymentType;
+  pensionDueRule: PreuniversityDueRule | null;
   preuniversityFee: string | null;
   preuniversityInstallments: number | null;
   preuniversityDueRule: PreuniversityDueRule | null;
@@ -68,6 +76,9 @@ function mapCycle(cycle: CycleResponse): AcademicCycle {
     feeId: cycle.feeId,
     fee: cycle.fee,
     category: cycle.category,
+    cycleType: cycle.cycleType,
+    paymentType: cycle.paymentType,
+    pensionDueRule: cycle.pensionDueRule,
     preuniversityFee: cycle.preuniversityFee,
     preuniversityInstallments: cycle.preuniversityInstallments,
     preuniversityDueRule: cycle.preuniversityDueRule,
@@ -91,6 +102,9 @@ export type GroupAssignment = {
 export async function saveCycle(
   cycle: {
     category: CycleCategory;
+    cycleType: AcademicCycleType;
+    paymentType: CyclePaymentType;
+    pensionDueRule: PreuniversityDueRule;
     feeId: number | null;
     groups: GroupAssignment[];
     branchIds: number[];
@@ -107,6 +121,9 @@ export async function saveCycle(
         groups: cycle.groups,
         branchIds: cycle.branchIds,
         category: cycle.category,
+        cycleType: cycle.cycleType,
+        paymentType: cycle.paymentType,
+        pensionDueRule: cycle.pensionDueRule,
         feeId: cycle.feeId,
         name: cycle.name,
         startDate: cycle.startDate,

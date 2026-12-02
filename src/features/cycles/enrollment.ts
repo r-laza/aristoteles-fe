@@ -13,6 +13,14 @@ export function enrollmentErrorKey(error: unknown) {
     ENROLLMENT_PENSION_REQUIRED: "enrollmentPage.pensionRequired",
     ENROLLMENT_PENSION_DISCOUNT_INVALID:
       "enrollmentPage.invalidPensionDiscount",
+    ENROLLMENT_DATA_INVALID: "enrollmentPage.invalidEnrollmentData",
+    ENROLLMENT_DISCOUNT_REASON_INVALID:
+      "enrollmentPage.invalidDiscountReason",
+    ENROLLMENT_PERCENTAGE_DISCOUNT_UNSUPPORTED:
+      "enrollmentPage.percentageDiscountUnsupported",
+    ENROLLMENT_INSTALLMENTS_INVALID:
+      "enrollmentPage.invalidInstallmentPlan",
+    ENROLLMENT_DUE_RULE_REQUIRED: "enrollmentPage.dueRuleRequired",
   };
   return (error.code && byCode[error.code]) ||
     (error.status === 409 ? "cycleDetail.duplicate" : "cycleDetail.saveError");

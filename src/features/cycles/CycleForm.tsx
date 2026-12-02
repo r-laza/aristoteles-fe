@@ -10,6 +10,8 @@ import {
   type GroupAssignment,
   type Branch,
   type CycleCategory,
+  type AcademicCycleType,
+  type CyclePaymentType,
 } from "./cycles";
 import { GroupAssignments } from "./GroupAssignments";
 
@@ -65,6 +67,14 @@ export function CycleForm({
   const [feeId, setFeeId] = useState<number | "">(cycle?.feeId ?? "");
   const [category, setCategory] = useState<CycleCategory>(
     cycle?.category ?? "SCHOOL",
+  );
+  const [cycleType, setCycleType] = useState<AcademicCycleType>(
+    cycle?.cycleType ?? "ANNUAL",
+  );
+  const paymentType: CyclePaymentType =
+    cycleType === "SUMMER" ? "INSTALLMENTS" : "MONTHLY";
+  const [pensionDueRule, setPensionDueRule] = useState(
+    cycle?.pensionDueRule ?? "FIFTEENTH",
   );
   const [feesReady, setFeesReady] = useState(false);
   const [feeLoadError, setFeeLoadError] = useState(false);
@@ -162,6 +172,9 @@ export function CycleForm({
             groups,
             branchIds,
             category,
+            cycleType,
+            paymentType,
+            pensionDueRule,
             feeId: category === "SCHOOL" ? Number(feeId) : null,
           },
           cycle?.id,
@@ -265,6 +278,61 @@ export function CycleForm({
                   {validationErrors.category}
                 </p>
               )}
+            </div>
+            <div>
+              <label htmlFor="cycle-type" className="field-label">
+                {t("cycles.cycleType")}
+              </label>
+              <select
+                id="cycle-type"
+                value={cycleType}
+                onChange={(event) => {
+                  const value = event.target.value as AcademicCycleType;
+                  setCycleType(value);
+                  clearValidation("paymentType");
+                }}
+                className="field"
+              >
+                <option value="ANNUAL">{t("cycles.annual")}</option>
+                <option value="SUMMER">{t("cycles.summer")}</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="cycle-payment-type" className="field-label">
+                {t("cycles.paymentType")}
+              </label>
+              <select
+                id="cycle-payment-type"
+                value={paymentType}
+                disabled
+                className="field bg-slate-50"
+              >
+                <option value="MONTHLY">{t("cycles.monthly")}</option>
+                <option value="INSTALLMENTS">{t("cycles.installments")}</option>
+              </select>
+              {validationErrors.paymentType && (
+                <p className="mt-1 text-sm text-red-700">
+                  {validationErrors.paymentType}
+                </p>
+              )}
+            </div>
+            <div>
+              <label htmlFor="cycle-due-rule" className="field-label">
+                {t("cycles.pensionDueRule")}
+              </label>
+              <select
+                id="cycle-due-rule"
+                value={pensionDueRule}
+                onChange={(event) =>
+                  setPensionDueRule(
+                    event.target.value as "FIFTEENTH" | "LAST_DAY",
+                  )
+                }
+                className="field"
+              >
+                <option value="FIFTEENTH">{t("cycles.fifteenth")}</option>
+                <option value="LAST_DAY">{t("cycles.lastDay")}</option>
+              </select>
             </div>
             <div className="grid gap-4 sm:grid-cols-2 lg:col-span-2">
               <div>

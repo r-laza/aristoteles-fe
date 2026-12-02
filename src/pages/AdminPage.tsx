@@ -202,6 +202,8 @@ export function StudentForm({
   onClose: () => void;
   onSaved: (student: Person) => void;
 }) {
+  const { user } = useAuth();
+  const canManageAccess = canManageAdministrators(user);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<PersonFieldErrors>({});
@@ -457,7 +459,7 @@ export function StudentForm({
           />
         </div>
         <StatusField defaultValue={student?.isActive} />
-        {!student && (
+        {!student && canManageAccess && (
           <>
             <label className="flex items-start gap-3 rounded-xl bg-slate-50 p-4">
               <input
@@ -853,7 +855,7 @@ function StudentActions({
   person: Person;
   onDetails: (p: Person) => void;
   onEdit: (p: Person) => void;
-  onAccess: (p: Person) => void;
+  onAccess?: (p: Person) => void;
   onNotification: (p: Person) => void;
   notificationEnabled: boolean;
 }) {
@@ -879,11 +881,13 @@ function StudentActions({
         icon={Pencil}
         onClick={() => onEdit(person)}
       />
-      <ActionButton
-        label={accessLabel}
-        icon={person.username ? KeyRound : UserPlus}
-        onClick={() => onAccess(person)}
-      />
+      {onAccess && (
+        <ActionButton
+          label={accessLabel}
+          icon={person.username ? KeyRound : UserPlus}
+          onClick={() => onAccess(person)}
+        />
+      )}
     </Actions>
   );
 }
@@ -899,7 +903,7 @@ function StudentTable({
   people: Person[];
   onDetails: (p: Person) => void;
   onEdit: (p: Person) => void;
-  onAccess: (p: Person) => void;
+  onAccess?: (p: Person) => void;
   onNotification: (p: Person) => void;
   notificationEnabled: boolean;
 }) {
@@ -1384,10 +1388,14 @@ export function AdminPage() {
                     setSelected(p);
                     setModal("edit");
                   }}
-                  onAccess={(p) => {
-                    setSelected(p);
-                    setModal("access");
-                  }}
+                  onAccess={
+                    canManageAdmins
+                      ? (p) => {
+                          setSelected(p);
+                          setModal("access");
+                        }
+                      : undefined
+                  }
                   notificationEnabled={notificationEnabled}
                   onNotification={(p) => {
                     setSelected(p);
@@ -1465,7 +1473,7 @@ export function AdminPage() {
             </div>
           </Modal>
         )}
-        {modal === "access" && selected && (
+        {modal === "access" && selected && canManageAdmins && (
           <Modal
             title={t(
               selected.username
