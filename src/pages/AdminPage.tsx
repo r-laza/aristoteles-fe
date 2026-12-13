@@ -14,6 +14,7 @@ import {
   Users,
   X,
   Bell,
+  Trash2,
   type LucideIcon,
 } from "lucide-react";
 import { AppLayout } from "../components/layout/AppLayout";
@@ -247,7 +248,7 @@ export function StudentForm({
       dni: value("dni"),
       firstName: value("firstName"),
       lastName: value("lastName"),
-      birthDate: value("birthDate"),
+      birthDate: value("birthDate") || null,
       gender: value("gender") as StudentInput["gender"],
       representativeName: value("representativeName"),
       representativeDocumentType: value(
@@ -323,9 +324,10 @@ export function StudentForm({
             error={fieldErrors.dni}
           />
           <Field
-            label={t("admin.birthDate")}
+            label={t("admin.birthDateOptional")}
             name="birthDate"
             type="date"
+            required={false}
             defaultValue={student?.birthDate?.slice(0, 10)}
             error={fieldErrors.birthDate}
           />
@@ -814,10 +816,12 @@ function ActionButton({
   label,
   icon: Icon,
   onClick,
+  destructive = false,
 }: {
   label: string;
   icon: LucideIcon;
   onClick: () => void;
+  destructive?: boolean;
 }) {
   return (
     <button
@@ -825,7 +829,7 @@ function ActionButton({
       onClick={onClick}
       aria-label={label}
       title={label}
-      className="inline-flex size-8 items-center justify-center rounded-lg text-cyan-700 transition hover:bg-cyan-50 hover:text-cyan-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-600"
+      className={`inline-flex size-8 items-center justify-center rounded-lg transition focus-visible:outline-none focus-visible:ring-2 ${destructive ? "text-red-700 hover:bg-red-50 hover:text-red-900 focus-visible:ring-red-600" : "text-cyan-700 hover:bg-cyan-50 hover:text-cyan-900 focus-visible:ring-cyan-600"}`}
     >
       <Icon size={18} aria-hidden="true" />
     </button>
@@ -850,6 +854,7 @@ function StudentActions({
   onEdit,
   onAccess,
   onNotification,
+  onDelete,
   notificationEnabled,
 }: {
   person: Person;
@@ -858,6 +863,7 @@ function StudentActions({
   onAccess?: (p: Person) => void;
   onNotification: (p: Person) => void;
   notificationEnabled: boolean;
+  onDelete?: (p: Person) => void;
 }) {
   const accessLabel = t(
     person.username ? "admin.manageAccess" : "admin.createPlatformAccess",
@@ -888,6 +894,14 @@ function StudentActions({
           onClick={() => onAccess(person)}
         />
       )}
+      {onDelete && (
+        <ActionButton
+          label={t("admin.deletePerson")}
+          icon={Trash2}
+          onClick={() => onDelete(person)}
+          destructive
+        />
+      )}
     </Actions>
   );
 }
@@ -898,6 +912,7 @@ function StudentTable({
   onEdit,
   onAccess,
   onNotification,
+  onDelete,
   notificationEnabled,
 }: {
   people: Person[];
@@ -906,6 +921,7 @@ function StudentTable({
   onAccess?: (p: Person) => void;
   onNotification: (p: Person) => void;
   notificationEnabled: boolean;
+  onDelete?: (p: Person) => void;
 }) {
   return (
     <>
@@ -977,6 +993,7 @@ function StudentTable({
                     onAccess={onAccess}
                     onNotification={onNotification}
                     notificationEnabled={notificationEnabled}
+                    onDelete={onDelete}
                   />
                 </td>
               </tr>
@@ -1015,6 +1032,7 @@ function StudentTable({
                 onAccess={onAccess}
                 onNotification={onNotification}
                 notificationEnabled={notificationEnabled}
+                onDelete={onDelete}
               />
             </div>
           </article>
@@ -1027,9 +1045,13 @@ function StudentTable({
 function StaffTable({
   people,
   onEdit,
+  onDelete,
+  currentUserId,
 }: {
   people: Person[];
   onEdit?: (p: Person) => void;
+  onDelete?: (p: Person) => void;
+  currentUserId?: number;
 }) {
   return (
     <>
@@ -1089,6 +1111,14 @@ function StaffTable({
                       onClick={() => onEdit(person)}
                     />
                   )}
+                  {onDelete && person.id !== currentUserId && (
+                    <ActionButton
+                      label={t("admin.deletePerson")}
+                      icon={Trash2}
+                      onClick={() => onDelete(person)}
+                      destructive
+                    />
+                  )}
                 </td>
               </tr>
             ))}
@@ -1126,6 +1156,14 @@ function StaffTable({
                   label={t("admin.editPerson")}
                   icon={Pencil}
                   onClick={() => onEdit(person)}
+                />
+              )}
+              {onDelete && person.id !== currentUserId && (
+                <ActionButton
+                  label={t("admin.deletePerson")}
+                  icon={Trash2}
+                  onClick={() => onDelete(person)}
+                  destructive
                 />
               )}
             </div>
@@ -1221,6 +1259,83 @@ function NotificationConfirmation({
   );
 }
 
+function DeletePersonConfirmation({
+  person,
+  onClose,
+  onDeleted,
+}: {
+  person: Person;
+  onClose: () => void;
+  onDeleted: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function remove() {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      if (person.role === "STUDENT")
+        await peopleApi.deleteStudent(person.id);
+      else await peopleApi.deleteUser(person.id);
+      onDeleted();
+    } catch (cause) {
+      setError(
+        t(
+          cause instanceof ApiError &&
+            cause.code === "PERSON_HAS_HISTORICAL_RECORDS"
+            ? "admin.deleteHistoricalRecordsError"
+            : cause instanceof ApiError &&
+                cause.code === "CANNOT_DELETE_OWN_ACCOUNT"
+              ? "admin.deleteOwnAccountError"
+              : "admin.deleteError",
+        ),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Modal
+      title={t("admin.deleteConfirmTitle")}
+      onClose={onClose}
+      busy={busy}
+    >
+      <p className="text-slate-600">
+        {t("admin.deleteConfirmDescription", { name: person.fullName })}
+      </p>
+      <p className="mt-2 text-sm text-slate-500">
+        {person.role === "STUDENT"
+          ? `${t("admin.dni")}: ${person.dni}`
+          : `${t("auth.username")}: ${person.username}`}
+      </p>
+      {error && (
+        <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-red-700">
+          {error}
+        </p>
+      )}
+      <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <button
+          type="button"
+          className="secondary-button"
+          disabled={busy}
+          onClick={onClose}
+        >
+          {t("admin.cancel")}
+        </button>
+        <button
+          type="button"
+          className="inline-flex min-h-11 items-center justify-center rounded-xl bg-red-700 px-4 py-2.5 font-semibold text-white hover:bg-red-800 disabled:opacity-60"
+          disabled={busy}
+          onClick={() => void remove()}
+        >
+          {t(busy ? "admin.deletingPerson" : "admin.confirmDeletePerson")}
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
 export function AdminPage() {
   const { user, refresh } = useAuth();
   const [permissionsReady, setPermissionsReady] = useState(true);
@@ -1232,7 +1347,7 @@ export function AdminPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [modal, setModal] = useState<
-    "create" | "edit" | "details" | "access" | "notification" | null
+    "create" | "edit" | "details" | "access" | "notification" | "delete" | null
   >(null);
   const [selected, setSelected] = useState<Person>();
   const [success, setSuccess] = useState("");
@@ -1397,6 +1512,15 @@ export function AdminPage() {
                       : undefined
                   }
                   notificationEnabled={notificationEnabled}
+                  onDelete={
+                    canManageAdmins
+                      ? (p) => {
+                          setSelected(p);
+                          setSuccess("");
+                          setModal("delete");
+                        }
+                      : undefined
+                  }
                   onNotification={(p) => {
                     setSelected(p);
                     setSuccess("");
@@ -1406,6 +1530,7 @@ export function AdminPage() {
               ) : (
                 <StaffTable
                   people={current}
+                  currentUserId={user?.id}
                   onEdit={
                     tab === "ADMIN" && !canManageAdmins
                       ? undefined
@@ -1413,6 +1538,15 @@ export function AdminPage() {
                           setSelected(p);
                           setModal("edit");
                         }
+                  }
+                  onDelete={
+                    canManageAdmins
+                      ? (p) => {
+                          setSelected(p);
+                          setSuccess("");
+                          setModal("delete");
+                        }
+                      : undefined
                   }
                 />
               )}
@@ -1497,6 +1631,20 @@ export function AdminPage() {
               setModal(null);
               setSelected(undefined);
               setSuccess(t("notifications.success"));
+            }}
+          />
+        )}
+        {modal === "delete" && selected && canManageAdmins && (
+          <DeletePersonConfirmation
+            person={selected}
+            onClose={() => setModal(null)}
+            onDeleted={() => {
+              setModal(null);
+              setSelected(undefined);
+              setSuccess(t("admin.deletedPerson"));
+              setLoading(true);
+              setError(false);
+              void load();
             }}
           />
         )}

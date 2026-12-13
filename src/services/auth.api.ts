@@ -25,7 +25,7 @@ export type CreatePersonInput =
       dni: string;
       firstName: string;
       lastName: string;
-      birthDate: string;
+      birthDate: string | null;
       gender: "MALE" | "FEMALE" | "OTHER";
       representativeName: string;
       representativeDocumentType: "DNI" | "CE" | "PASSPORT";
@@ -59,6 +59,10 @@ export const peopleApi = {
       adminLevel?: AdminLevel;
     },
   ) => api<Person>(`/api/admin/people/users/${id}`, input),
+  deleteStudent: (id: number) =>
+    api<{ id: number }>(`/api/admin/people/students/${id}/delete`, {}),
+  deleteUser: (id: number) =>
+    api<{ id: number }>(`/api/admin/people/users/${id}/delete`, {}),
   manageAccess: (
     id: number,
     input: { username: string; password?: string; isActive: boolean },

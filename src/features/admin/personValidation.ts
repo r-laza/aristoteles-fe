@@ -20,13 +20,15 @@ export function validateStudentForm(
     if (reason) errors[field] = reason;
   }
   const birthDate = values.birthDate ?? "";
-  const parsedBirthDate = new Date(`${birthDate}T00:00:00.000Z`);
-  if (
+  const parsedBirthDate = birthDate
+    ? new Date(`${birthDate}T00:00:00.000Z`)
+    : null;
+  if (birthDate && (
     !/^\d{4}-\d{2}-\d{2}$/.test(birthDate) ||
-    !Number.isFinite(parsedBirthDate.getTime()) ||
-    parsedBirthDate.toISOString().slice(0, 10) !== birthDate
-  )
-    errors.birthDate = values.birthDate ? "format" : "required";
+    !Number.isFinite(parsedBirthDate?.getTime()) ||
+    parsedBirthDate?.toISOString().slice(0, 10) !== birthDate
+  ))
+    errors.birthDate = "format";
   if (!(["MALE", "FEMALE", "OTHER"] as string[]).includes(values.gender))
     errors.gender = "format";
   if (!(["FATHER", "MOTHER", "OTHER"] as string[]).includes(values.relationship))

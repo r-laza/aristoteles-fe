@@ -154,7 +154,8 @@ export function FeeForm({
               min="0"
               max="9999999999.99"
               step="0.01"
-              className="field"
+              onWheel={(event) => event.currentTarget.blur()}
+              className="field monetary-input"
             />
           </div>
           <div>

@@ -24,7 +24,7 @@ export type Person = {
   dni?: string;
   firstName?: string;
   lastName?: string;
-  birthDate?: string;
+  birthDate?: string | null;
   gender?: "MALE" | "FEMALE" | "OTHER";
   representativeName?: string;
   representativeDocumentType?: "DNI" | "CE" | "PASSPORT";

@@ -19,6 +19,7 @@ export function paymentErrorKey(error: unknown) {
     PAYMENT_EXCEEDS_BALANCE: "payments.balanceChanged",
     PAYMENT_BELOW_SEQUENTIAL_MINIMUM: "payments.minimumChanged",
     PAYMENT_MODULE_REQUIRED: "payments.moduleRequiredBeforePension",
+    PAYMENT_FIRST_OBLIGATION_REQUIRED: "payments.firstObligationRequired",
     PAYMENT_PAYER_REQUIRED: "payments.payerRequired",
     PAYMENT_PAYER_DOCUMENT_INVALID: "payments.payerDocumentInvalid",
     PAYMENT_PAYER_RELATIONSHIP_INVALID: "payments.payerRelationshipInvalid",

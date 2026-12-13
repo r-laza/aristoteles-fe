@@ -194,10 +194,11 @@ export function EnrollmentForm({
                     max={pensionBase}
                     step="0.01"
                     value={pensionDiscountAmount}
+                    onWheel={(event) => event.currentTarget.blur()}
                     onChange={(event) =>
                       setPensionDiscountAmount(event.target.value)
                     }
-                    className="field"
+                    className="field monetary-input"
                     aria-invalid={!pensionDiscount.valid}
                   />
                 </div>

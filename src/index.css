@@ -2,6 +2,17 @@
 @tailwind components;
 @tailwind utilities;
 
+.monetary-input {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.monetary-input::-webkit-inner-spin-button,
+.monetary-input::-webkit-outer-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
 :root {
   font-family: Inter, 'Segoe UI', sans-serif;
   line-height: 1.5;

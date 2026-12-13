@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { t } from "../../lib/i18n";
 import { todayKey } from "../cycles/cycles";
 import {
@@ -25,6 +25,15 @@ const cents = (value: string) => Math.round(Number(value) * 100);
 const sum = (charges: Obligation[], field: keyof Obligation) =>
   charges.reduce((total, charge) => total + cents(String(charge[field])), 0) /
   100;
+const minimumFor = (charges: Obligation[]) => {
+  if (charges.length === 0) return 0;
+  return (
+    charges
+      .slice(0, -1)
+      .reduce((total, charge) => total + cents(charge.balance), 0) +
+    Math.min(3000, cents(charges[charges.length - 1].balance))
+  ) / 100;
+};
 
 export function RegisterPayment({
   row,
@@ -51,7 +60,14 @@ export function RegisterPayment({
   const [paymentMethod, setPaymentMethod] =
     useState<(typeof methods)[number]>("CASH");
   const pending = useMemo(
-    () => row.obligations.filter((charge) => Number(charge.balance) > 0),
+    () =>
+      row.obligations
+        .filter((charge) => Number(charge.balance) > 0)
+        .sort((left, right) => {
+          if (left.paymentType !== right.paymentType)
+            return left.paymentType === "ENROLLMENT" ? -1 : 1;
+          return (left.period ?? "").localeCompare(right.period ?? "");
+        }),
     [row.obligations],
   );
   const pensionCharges = pending.filter(
@@ -60,59 +76,54 @@ export function RegisterPayment({
   const moduleCharge = pending.find(
     (charge) => charge.paymentType === "ENROLLMENT",
   );
+  const firstOutstanding = moduleCharge ?? pensionCharges[0];
+  const firstOutstandingKey = firstOutstanding
+    ? keyFor(firstOutstanding)
+    : null;
   const [selected, setSelected] = useState<string[]>(
-    pending[0] ? [keyFor(pending[0])] : [],
+    firstOutstandingKey ? [firstOutstandingKey] : [],
   );
   const selectedCharges = pending.filter((charge) =>
     selected.includes(keyFor(charge)),
   );
   const totalBalance = sum(selectedCharges, "balance");
-  const [amount, setAmount] = useState(totalBalance.toFixed(2));
+  const [amount, setAmount] = useState(() =>
+    minimumFor(firstOutstanding ? [firstOutstanding] : []).toFixed(2),
+  );
   const multiple = selectedCharges.length > 1;
-  const lastSelected = selectedCharges[selectedCharges.length - 1];
-  const lastMinimum = lastSelected
-    ? Math.min(Number(lastSelected.balance), 10)
-    : 0;
-  const minimumPayment =
-    selectedCharges.length === 0
-      ? 0
-      : selectedCharges.length === 1
-        ? selectedCharges[0].paymentType === "ENROLLMENT"
-          ? Number(selectedCharges[0].balance)
-          : lastMinimum
-        : sum(selectedCharges.slice(0, -1), "balance") + lastMinimum;
+  const minimumPayment = minimumFor(selectedCharges);
 
   const applySelection = (keys: string[]) => {
-    setSelected(keys);
-    setAmount(
-      sum(
-        pending.filter((charge) => keys.includes(keyFor(charge))),
-        "balance",
-      ).toFixed(2),
+    const requiredKeys = firstOutstandingKey
+      ? [firstOutstandingKey, ...keys]
+      : keys;
+    const nextKeys = requiredKeys.filter(
+      (value, index, values) => values.indexOf(value) === index,
     );
+    const nextCharges = pending.filter((charge) =>
+      nextKeys.includes(keyFor(charge)),
+    );
+    setSelected(nextKeys);
+    setAmount(minimumFor(nextCharges).toFixed(2));
   };
+
+  useEffect(() => {
+    const availableKeys = new Set(pending.map(keyFor));
+    const nextKeys = selected.filter((key) => availableKeys.has(key));
+    applySelection(nextKeys);
+    // Outstanding balances can change after a successful payment or refresh.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [row.obligations]);
 
   const choose = (charge: Obligation) => {
     const key = keyFor(charge);
     setError("");
+    if (key === firstOutstandingKey) return;
     if (selected.includes(key)) {
-      applySelection(
-        charge.paymentType === "ENROLLMENT"
-          ? selected.filter(
-              (value) =>
-                value !== key && !value.startsWith("PENSION:"),
-            )
-          : selected.filter((value) => value !== key),
-      );
+      applySelection(selected.filter((value) => value !== key));
       return;
     }
-    applySelection([
-      ...selected,
-      ...(charge.paymentType === "PENSION" && moduleCharge
-        ? [keyFor(moduleCharge)]
-        : []),
-      key,
-    ].filter((value, index, values) => values.indexOf(value) === index));
+    applySelection([...selected, key]);
   };
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -124,12 +135,8 @@ export function RegisterPayment({
       setError(t("payments.invalidAmount"));
       return;
     }
-    if (
-      moduleCharge &&
-      selectedCharges.some((charge) => charge.paymentType === "PENSION") &&
-      !selectedCharges.some((charge) => charge.paymentType === "ENROLLMENT")
-    ) {
-      setError(t("payments.moduleRequiredBeforePension"));
+    if (firstOutstandingKey && !selected.includes(firstOutstandingKey)) {
+      setError(t("payments.firstObligationRequired"));
       return;
     }
     if (Math.round(amountNumber * 100) < Math.round(minimumPayment * 100)) {
@@ -416,7 +423,11 @@ export function RegisterPayment({
                 <button
                   type="button"
                   className="text-slate-500 hover:text-slate-800"
-                  onClick={() => applySelection([])}
+                  onClick={() =>
+                    applySelection(
+                      firstOutstandingKey ? [firstOutstandingKey] : [],
+                    )
+                  }
                 >
                   {t("payments.clearSelection")}
                 </button>
@@ -432,11 +443,12 @@ export function RegisterPayment({
               {pending.map((item) => {
                 const key = keyFor(item);
                 const checked = selected.includes(key);
+                const mandatory = key === firstOutstandingKey;
                 const hasDiscount = Number(item.discountAmount) > 0;
                 return (
                   <label
                     key={key}
-                    className={`block cursor-pointer rounded-lg border p-3 ${checked ? "border-sky-600 bg-sky-50" : "border-transparent hover:bg-slate-50"}`}
+                    className={`block rounded-lg border p-3 ${mandatory ? "cursor-not-allowed" : "cursor-pointer"} ${checked ? "border-sky-600 bg-sky-50" : "border-transparent hover:bg-slate-50"}`}
                   >
                     <span className="flex items-start gap-3">
                       <input
@@ -445,6 +457,7 @@ export function RegisterPayment({
                         name="obligation"
                         value={key}
                         checked={checked}
+                        disabled={mandatory}
                         onChange={() => choose(item)}
                       />
                       <span className="min-w-0 flex-1 text-sm">
@@ -460,6 +473,11 @@ export function RegisterPayment({
                           {t("payments.periodDetail", {
                             period: t(`payments.status.${item.status}`),
                           })}
+                          {mandatory && (
+                            <span className="ml-2 font-semibold text-sky-700">
+                              {t("payments.mandatoryObligation")}
+                            </span>
+                          )}
                         </span>
                       </span>
                       <span className="text-right text-xs text-slate-500">
@@ -549,8 +567,9 @@ export function RegisterPayment({
               step="0.01"
               required
               value={amount}
+              onWheel={(event) => event.currentTarget.blur()}
               onChange={(event) => setAmount(event.target.value)}
-              className="field"
+              className="field monetary-input"
             />
             {multiple && (
               <p className="mt-1 text-xs text-slate-500">
