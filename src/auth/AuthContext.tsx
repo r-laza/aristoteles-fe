@@ -12,6 +12,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function restore() {
     try {
       setUser(await authApi.me());
+      setError(false);
     } catch (error) {
       setUser(null);
       setError(!(error instanceof ApiError && error.status === 401));
@@ -22,8 +23,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void restore();
     const expire = () => setUser(null);
+    const refreshIdentity = () => void restore();
+    const refreshVisibleIdentity = () => {
+      if (document.visibilityState === "visible") void restore();
+    };
     window.addEventListener("auth-expired", expire);
-    return () => window.removeEventListener("auth-expired", expire);
+    window.addEventListener("auth-refresh", refreshIdentity);
+    window.addEventListener("focus", refreshIdentity);
+    document.addEventListener("visibilitychange", refreshVisibleIdentity);
+    return () => {
+      window.removeEventListener("auth-expired", expire);
+      window.removeEventListener("auth-refresh", refreshIdentity);
+      window.removeEventListener("focus", refreshIdentity);
+      document.removeEventListener("visibilitychange", refreshVisibleIdentity);
+    };
   }, []);
   const value = {
     user,

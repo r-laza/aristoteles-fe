@@ -3,6 +3,8 @@ import { Link, useLocation, useParams } from "react-router-dom";
 import { ArrowLeft, Plus, Trash2 } from "lucide-react";
 import { AppLayout } from "../components/layout/AppLayout";
 import { t } from "../lib/i18n";
+import { useAuth } from "../auth/useAuth";
+import { canManageAdministrators } from "../auth/types";
 import { ApiError } from "../services/api";
 import { CycleModal } from "../features/cycles/CycleModal";
 import {
@@ -268,6 +270,8 @@ function ConfigureBranchesForm({
 }
 
 export function AcademicCycleDetailPage() {
+  const { user } = useAuth();
+  const canDelete = canManageAdministrators(user);
   const { id = "" } = useParams();
   const location = useLocation();
   const [createdCycle] = useState(() => {
@@ -293,6 +297,7 @@ export function AcademicCycleDetailPage() {
   const [modal, setModal] = useState<"cycle" | "configure" | null>(null);
   const [actionBranchId, setActionBranchId] = useState<number | null>(null);
   const [deletingBranch, setDeletingBranch] = useState<number | null>(null);
+  const [branchToDelete, setBranchToDelete] = useState<Branch | null>(null);
   const [success, setSuccess] = useState(() =>
     createdFromNavigation ? t("cycles.success") : "",
   );
@@ -340,17 +345,12 @@ export function AcademicCycleDetailPage() {
     setVersion((value) => value + 1);
   }
   async function deleteBranch(branch: Branch) {
-    if (
-      !window.confirm(
-        t("cycleDetail.confirmRemoveBranch", { name: branch.name }),
-      )
-    )
-      return;
     setDeletingBranch(branch.id);
     setSuccess("");
     setActionError("");
     try {
       await cycleApi.deleteCycleBranch(id, branch.id);
+      setBranchToDelete(null);
       refresh("cycleDetail.branchRemoved");
     } catch (cause) {
       setActionError(
@@ -532,15 +532,17 @@ export function AcademicCycleDetailPage() {
                           >
                             {t("cycleDetail.editConfiguration")}
                           </button>
-                          <button
-                            type="button"
-                            disabled={deletingBranch === branch.id}
-                            className="inline-flex items-center gap-2 rounded-xl border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 disabled:opacity-50"
-                            onClick={() => void deleteBranch(branch)}
-                          >
-                            <Trash2 size={16} />
-                            {t("cycleDetail.removeBranch")}
-                          </button>
+                          {canDelete && (
+                            <button
+                              type="button"
+                              disabled={deletingBranch === branch.id}
+                              className="inline-flex items-center gap-2 rounded-xl border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 disabled:opacity-50"
+                              onClick={() => setBranchToDelete(branch)}
+                            >
+                              <Trash2 size={16} />
+                              {t("cycleDetail.removeBranch")}
+                            </button>
+                          )}
                         </div>
                       </div>
                       {branchGroups.length ? (
@@ -612,6 +614,15 @@ export function AcademicCycleDetailPage() {
                 onClose={() => setModal(null)}
                 onSaved={() => refresh("cycleDetail.configurationSaved")}
               />
+            )}
+            {branchToDelete && canDelete && (
+              <CycleModal title={t("cycleDetail.removeBranch")} busy={deletingBranch !== null} onClose={() => setBranchToDelete(null)}>
+                <p className="font-semibold text-sky-950">{branchToDelete.name}</p>
+                <p className="mt-3 text-red-700">{t("deletion.permanent")}</p>
+                <p className="mt-3 text-sm text-slate-600">{t("cycleDetail.removeBranchAssociations")}</p>
+                <p className="mt-2 text-sm text-slate-600">{t("cycleDetail.removeBranchPreserved")}</p>
+                <div className="mt-6 flex justify-end gap-3"><button type="button" disabled={deletingBranch !== null} onClick={() => setBranchToDelete(null)} className="secondary-button">{t("admin.cancel")}</button><button type="button" disabled={deletingBranch !== null} onClick={() => void deleteBranch(branchToDelete)} className="rounded-xl bg-red-700 px-4 py-2 font-semibold text-white disabled:opacity-60">{t(deletingBranch !== null ? "deletion.deleting" : "deletion.confirm")}</button></div>
+              </CycleModal>
             )}
           </>
         )}

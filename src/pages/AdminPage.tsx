@@ -1286,9 +1286,21 @@ function DeletePersonConfirmation({
             cause.code === "PERSON_HAS_HISTORICAL_RECORDS"
             ? "admin.deleteHistoricalRecordsError"
             : cause instanceof ApiError &&
-                cause.code === "CANNOT_DELETE_OWN_ACCOUNT"
-              ? "admin.deleteOwnAccountError"
-              : "admin.deleteError",
+                cause.code === "STUDENT_DELETE_DEPENDENCY"
+              ? "admin.deleteStudentDependencyError"
+              : cause instanceof ApiError &&
+                  cause.code === "STUDENT_DELETE_FAILED"
+                ? "admin.deleteStudentServerError"
+                : cause instanceof ApiError &&
+                    cause.code === "INSUFFICIENT_PERMISSIONS"
+                  ? "admin.deletePermissionError"
+                  : cause instanceof ApiError &&
+                      cause.code === "WRITE_REQUEST_INVALID"
+                    ? "admin.deleteRequestError"
+                    : cause instanceof ApiError &&
+                        cause.code === "CANNOT_DELETE_OWN_ACCOUNT"
+                      ? "admin.deleteOwnAccountError"
+                      : "admin.deleteError",
         ),
       );
     } finally {

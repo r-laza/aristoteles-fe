@@ -5,6 +5,8 @@ import { ApiError } from "../../services/api";
 import { CycleModal } from "./CycleModal";
 import { FeeForm } from "./GroupForms";
 import { cycleApi, feeAvailable, type CatalogFee } from "./cycles";
+import { useAuth } from "../../auth/useAuth";
+import { canManageAdministrators } from "../../auth/types";
 
 function DeleteFeeModal({
   fee,
@@ -81,6 +83,8 @@ function DeleteFeeModal({
 }
 
 export function ReusableFees() {
+  const { user } = useAuth();
+  const canDelete = canManageAdministrators(user);
   const [fees, setFees] = useState<CatalogFee[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -134,7 +138,7 @@ export function ReusableFees() {
         >
           <Pencil size={18} aria-hidden="true" />
         </button>
-        <button
+        {canDelete && <button
           type="button"
           title={t("feeCatalog.deleteTooltip")}
           aria-label={t("feeCatalog.deleteTooltip")}
@@ -145,7 +149,7 @@ export function ReusableFees() {
           }}
         >
           <Trash2 size={18} aria-hidden="true" />
-        </button>
+        </button>}
       </div>
     );
   }

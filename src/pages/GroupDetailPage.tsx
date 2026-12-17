@@ -10,6 +10,8 @@ import {
   type ReusableGroup,
 } from "../features/cycles/cycles";
 import { t } from "../lib/i18n";
+import { useAuth } from "../auth/useAuth";
+import { canManageAdministrators } from "../auth/types";
 
 type GroupLocationState = {
   group?: ReusableGroup | CatalogGroup;
@@ -17,6 +19,8 @@ type GroupLocationState = {
 };
 
 export function GroupDetailPage() {
+  const { user } = useAuth();
+  const canDelete = canManageAdministrators(user);
   const { id } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -118,14 +122,14 @@ export function GroupDetailPage() {
                   <Pencil size={18} aria-hidden="true" />
                   {t("cycleDetail.editGroup")}
                 </button>
-                <button
+                {canDelete && <button
                   type="button"
                   className="inline-flex items-center gap-2 rounded-xl border border-red-200 px-4 py-2 font-medium text-red-700 hover:bg-red-50"
                   onClick={() => setDeleting(true)}
                 >
                   <Trash2 size={18} aria-hidden="true" />
                   {t("groupCatalog.delete")}
-                </button>
+                </button>}
               </div>
             </div>
             <section className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
@@ -160,7 +164,7 @@ export function GroupDetailPage() {
             }}
           />
         )}
-        {deleting && group && (
+        {deleting && group && canDelete && (
           <DeleteGroupModal
             group={group}
             onClose={() => setDeleting(false)}

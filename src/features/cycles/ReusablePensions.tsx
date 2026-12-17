@@ -5,6 +5,8 @@ import { ApiError } from "../../services/api";
 import { CycleModal } from "./CycleModal";
 import { PensionForm } from "./PensionForm";
 import { cycleApi, type CatalogPension } from "./cycles";
+import { useAuth } from "../../auth/useAuth";
+import { canManageAdministrators } from "../../auth/types";
 
 function DeletePensionModal({
   pension,
@@ -79,6 +81,8 @@ function DeletePensionModal({
 }
 
 export function ReusablePensions() {
+  const { user } = useAuth();
+  const canDelete = canManageAdministrators(user);
   const [pensions, setPensions] = useState<CatalogPension[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -132,7 +136,7 @@ export function ReusablePensions() {
         >
           <Pencil size={18} aria-hidden="true" />
         </button>
-        <button
+        {canDelete && <button
           type="button"
           title={t("pensionCatalog.deleteTooltip")}
           aria-label={t("pensionCatalog.deleteTooltip")}
@@ -143,7 +147,7 @@ export function ReusablePensions() {
           }}
         >
           <Trash2 size={18} aria-hidden="true" />
-        </button>
+        </button>}
       </div>
     );
   }

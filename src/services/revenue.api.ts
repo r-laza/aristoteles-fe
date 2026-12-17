@@ -1,10 +1,11 @@
 import { api } from "./api";
+import type { NewPaymentMethod, PaymentMethod } from "./payments.api";
 
 export type RevenueFilters = {
   administratorId?: number;
   cycleId?: number;
   branchId?: number;
-  paymentMethod?: "CASH" | "TRANSFER" | "YAPE" | "PLIN";
+  paymentMethod?: NewPaymentMethod;
   from?: string;
   to?: string;
   search?: string;
@@ -19,8 +20,9 @@ export type RevenueReport = {
     student: { id: number; fullName: string; dni: string };
     cycle: { id: number; name: string };
     branch: { id: number; name: string };
-    paymentMethod: "CASH" | "TRANSFER" | "YAPE" | "PLIN";
+    paymentMethod: PaymentMethod;
     amount: string;
+    notes: string | null;
   }[];
   totals: { amount: string; count: number };
   pagination: { page: number; pageSize: number; total: number; pages: number };

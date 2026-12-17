@@ -17,7 +17,7 @@ export function DeleteCycleModal({
   onDeleted: () => void;
 }) {
   const [busy, setBusy] = useState(false);
-  const [inUse, setInUse] = useState(cycle.students > 0);
+  const [inUse, setInUse] = useState(false);
   const [error, setError] = useState(false);
   async function remove() {
     if (busy || inUse) return;

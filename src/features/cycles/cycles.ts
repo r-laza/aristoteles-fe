@@ -1,4 +1,4 @@
-import { api } from "../../services/api";
+import { api, apiDelete } from "../../services/api";
 export type AcademicCycle = {
   id: number;
   name: string;
@@ -231,6 +231,8 @@ export const cycleApi = {
       id ? `/api/admin/branches/${id}` : "/api/admin/branches",
       input,
     ),
+  deleteBranch: (id: number) =>
+    apiDelete<{ id: number }>(`/api/admin/branches/${id}`),
   updateDetails: (
     id: number,
     input: {
@@ -248,9 +250,9 @@ export const cycleApi = {
       input,
     ),
   deletePension: (id: number) =>
-    api<{ id: number }>(`/api/admin/pensions/${id}/delete`, {}),
+    apiDelete<{ id: number }>(`/api/admin/pensions/${id}`),
   deleteCycle: (id: number) =>
-    api<{ id: number }>(`/api/admin/cycles/${id}/delete`, {}),
+    apiDelete<{ id: number }>(`/api/admin/cycles/${id}`),
   activateCycle: (id: number) =>
     api<CycleResponse>(`/api/admin/cycles/${id}/activate`, {}).then(mapCycle),
   closeCycle: (id: number) =>
@@ -274,10 +276,7 @@ export const cycleApi = {
       groups,
     }),
   deleteCycleBranch: (id: string, branchId: number) =>
-    api<{ branchId: number }>(
-      `/api/admin/cycles/${id}/branches/${branchId}/delete`,
-      {},
-    ),
+    apiDelete<{ branchId: number }>(`/api/admin/cycles/${id}/branches/${branchId}`),
   addCycleGroup: (
     id: string,
     branchId: number,
@@ -290,19 +289,16 @@ export const cycleApi = {
       pensionId,
     }),
   deleteCycleGroup: (cycleId: string, groupId: number) =>
-    api<{ id: number }>(
-      `/api/admin/cycles/${cycleId}/groups/${groupId}/delete`,
-      {},
-    ),
+    apiDelete<{ id: number }>(`/api/admin/cycles/${cycleId}/groups/${groupId}`),
   deleteGroup: (id: number) =>
-    api<{ id: number }>(`/api/admin/groups/${id}/delete`, {}),
+    apiDelete<{ id: number }>(`/api/admin/groups/${id}`),
   reusableGroups: () => api<CatalogGroup[]>("/api/admin/groups"),
   saveGroup: (name: string, id?: number) =>
     api<ReusableGroup>(id ? `/api/admin/groups/${id}` : "/api/admin/groups", {
       name,
     }),
   deleteFee: (id: number) =>
-    api<{ id: number }>(`/api/admin/fees/${id}/delete`, {}),
+    apiDelete<{ id: number }>(`/api/admin/fees/${id}`),
   reusableFees: () => api<CatalogFee[]>("/api/admin/fees"),
   saveFee: (
     input: {

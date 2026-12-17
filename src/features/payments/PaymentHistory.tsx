@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Download, Eye, FilePlus2, Paperclip, Printer } from "lucide-react";
+import { Download, Eye, FilePlus2, Paperclip, Printer, Trash2 } from "lucide-react";
 import { t } from "../../lib/i18n";
 import { formatCycleDate } from "../cycles/cycles";
 import {
@@ -15,6 +15,9 @@ import {
   viewThermalReceiptPdf,
 } from "./thermalReceiptPdf";
 import { newestPaymentsFirst, PAYMENT_HIGHLIGHT_MS } from "./paymentFeedback";
+import { useAuth } from "../../auth/useAuth";
+import { canManageAdministrators } from "../../auth/types";
+import { PaymentDialog } from "./PaymentDialog";
 
 export function PaymentHistory({
   row,
@@ -25,10 +28,13 @@ export function PaymentHistory({
   recentPayments?: Payment[];
   version?: number;
 }) {
+  const { user } = useAuth();
+  const canDelete = canManageAdministrators(user);
   const [payments, setPayments] = useState<Payment[] | null>(null);
   const [error, setError] = useState(false);
   const [retryVersion, setRetryVersion] = useState(0);
   const [receiptPayment, setReceiptPayment] = useState<Payment | null>(null);
+  const [deletingPayment, setDeletingPayment] = useState<Payment | null>(null);
   const [message, setMessage] = useState("");
   const [busyId, setBusyId] = useState<number | null>(null);
   const [highlightedIds, setHighlightedIds] = useState<number[]>([]);
@@ -234,6 +240,17 @@ export function PaymentHistory({
                           </a>
                         </>
                       )}
+                      {canDelete && (
+                        <button
+                          type="button"
+                          onClick={() => setDeletingPayment(payment)}
+                          aria-label={t("payments.deletePayment")}
+                          title={t("payments.deletePayment")}
+                          className="rounded-lg p-2 text-red-700 hover:bg-red-50"
+                        >
+                          <Trash2 size={18} aria-hidden="true" />
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -279,6 +296,49 @@ export function PaymentHistory({
           }}
         />
       )}
+      {deletingPayment && (
+        <DeletePaymentConfirmation
+          payment={deletingPayment}
+          onClose={() => setDeletingPayment(null)}
+          onDeleted={() => {
+            setPayments((current) => current?.filter(({ id }) => id !== deletingPayment.id) ?? current);
+            setDeletingPayment(null);
+            setMessage(t("payments.deletedPayment"));
+          }}
+        />
+      )}
     </>
   );
+}
+
+function DeletePaymentConfirmation({ payment, onClose, onDeleted }: {
+  payment: Payment;
+  onClose: () => void;
+  onDeleted: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  async function remove() {
+    if (busy) return;
+    setBusy(true);
+    setError(false);
+    try {
+      await paymentsApi.delete(payment.id);
+      onDeleted();
+    } catch {
+      setError(true);
+      setBusy(false);
+    }
+  }
+  return <PaymentDialog title={t("payments.deletePaymentTitle")} busy={busy} onClose={onClose}>
+    <p className="font-semibold text-sky-950">{t("payments.paymentRecord", { id: payment.id })}</p>
+    <p className="mt-3 text-red-700">{t("deletion.permanent")}</p>
+    <p className="mt-3 text-sm text-slate-600">{t("payments.deletePaymentAssociations")}</p>
+    <p className="mt-2 text-sm text-slate-600">{t("payments.deletePaymentPreserved")}</p>
+    {error && <p role="alert" className="mt-4 text-sm text-red-700">{t("payments.deletePaymentError")}</p>}
+    <div className="mt-6 flex justify-end gap-3">
+      <button type="button" disabled={busy} onClick={onClose} className="secondary-button">{t("admin.cancel")}</button>
+      <button type="button" disabled={busy} onClick={() => void remove()} className="rounded-xl bg-red-700 px-4 py-2 font-semibold text-white disabled:opacity-60">{t(busy ? "deletion.deleting" : "deletion.confirm")}</button>
+    </div>
+  </PaymentDialog>;
 }

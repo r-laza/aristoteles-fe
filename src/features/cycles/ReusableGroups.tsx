@@ -6,6 +6,8 @@ import { ApiError } from "../../services/api";
 import { CycleModal } from "./CycleModal";
 import { GroupForm } from "./GroupForms";
 import { cycleApi, type CatalogGroup } from "./cycles";
+import { useAuth } from "../../auth/useAuth";
+import { canManageAdministrators } from "../../auth/types";
 
 export function DeleteGroupModal({
   group,
@@ -86,6 +88,8 @@ export function ReusableGroups({
 }: {
   showHeader?: boolean;
 }) {
+  const { user } = useAuth();
+  const canDelete = canManageAdministrators(user);
   const navigate = useNavigate();
   const [groups, setGroups] = useState<CatalogGroup[]>([]);
   const [loading, setLoading] = useState(true);
@@ -140,7 +144,7 @@ export function ReusableGroups({
         >
           <Pencil size={18} aria-hidden="true" />
         </button>
-        <button
+        {canDelete && <button
           type="button"
           title={t("groupCatalog.deleteTooltip")}
           aria-label={t("groupCatalog.deleteTooltip")}
@@ -151,7 +155,7 @@ export function ReusableGroups({
           }}
         >
           <Trash2 size={18} aria-hidden="true" />
-        </button>
+        </button>}
       </div>
     );
   }

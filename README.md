@@ -70,6 +70,6 @@ Los ciclos de la primera versión guardados únicamente en localStorage no se im
 
 ## Dashboard administrativo
 
-`/admin` consulta `/api/admin/dashboard` y sincroniza los indicadores y gráficos con los filtros de sede, ciclo y grupo. Muestra inscripciones totales, Escolar y Preuniversitario, recaudación, deuda total y deuda vencida; gráficos de estudiantes por grupo, ingresos mensuales y distribución por Efectivo, Transferencia, Yape y Plin. Se reutilizan los gráficos existentes sin nuevas dependencias.
+`/admin` consulta `/api/admin/dashboard` y sincroniza los indicadores y gráficos con los filtros de sede, ciclo y grupo. Muestra inscripciones totales, Escolar y Preuniversitario, recaudación, deuda total y deuda vencida; gráficos de estudiantes por grupo, ingresos mensuales y distribución por Efectivo, Yape y QR. Se reutilizan los gráficos existentes sin nuevas dependencias.
 
 Las categorías académicas se obtienen del ciclo, no del nombre de los grupos. Una categoría sin registros muestra un estado vacío. Los porcentajes por método usan la recaudación total; si hay pagos históricos de otros métodos, se informa el importe no representado sin inventar categorías. Las tres pestañas finales de estudiantes y su búsqueda, detalle y exportación permanecen sin cambios.

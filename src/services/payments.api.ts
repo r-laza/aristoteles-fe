@@ -1,4 +1,4 @@
-import { api, apiForm } from "./api";
+import { api, apiDelete, apiForm } from "./api";
 export type PaymentType = "ENROLLMENT" | "PENSION";
 export type PaymentStatus = "PENDING" | "PARTIAL" | "PAID" | "OVERDUE";
 export type Obligation = {
@@ -47,12 +47,16 @@ export type Balances = {
 };
 export const methods = [
   "CASH",
-  "TRANSFER",
   "YAPE",
-  "PLIN",
+  "QR",
 ] as const;
 export type NewPaymentMethod = (typeof methods)[number];
-export type PaymentMethod = NewPaymentMethod | "CARD" | "OTHER";
+export type PaymentMethod =
+  | NewPaymentMethod
+  | "TRANSFER"
+  | "PLIN"
+  | "CARD"
+  | "OTHER";
 export type PaymentInput = {
   paymentType?: PaymentType;
   period?: string | null;
@@ -182,6 +186,7 @@ export const paymentsApi = {
     api<Payment[]>(`/api/admin/payments/enrollments/${id}`),
   receipt: (id: number) =>
     api<PaymentReceipt>(`/api/admin/payments/${id}/receipt`),
+  delete: (id: number) => apiDelete<{ id: number }>(`/api/admin/payments/${id}`),
   createReceipt: (id: number, input: ReceiptInput) =>
     api<PaymentReceipt>(`/api/admin/payments/${id}/receipt`, input),
   uploadEvidence: (id: number, file: File) => {

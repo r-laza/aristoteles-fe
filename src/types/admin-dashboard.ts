@@ -7,7 +7,7 @@ export type DashboardSummary = {
     branches: { id: number; name: string }[];
     rows: { groupId: number; groupName: string; counts: { branchId: number; count: number }[]; total: number }[];
   };
-  paymentMethods: { method: "CASH" | "TRANSFER" | "YAPE" | "PLIN"; amount: string }[];
+  paymentMethods: { method: "CASH" | "YAPE" | "QR"; amount: string }[];
   unrepresentedCollected: string;
   monthlyCollected: { period: string; enrollment: string; pension: string; total: string }[];
 };

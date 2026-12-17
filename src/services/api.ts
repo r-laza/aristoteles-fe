@@ -48,6 +48,29 @@ export async function api<T>(path: string, body?: unknown): Promise<T> {
   return (text ? JSON.parse(text) : null) as T;
 }
 
+export async function apiDelete<T>(path: string): Promise<T> {
+  const response = await fetch(path, {
+    method: "DELETE",
+    credentials: "same-origin",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      "X-Requested-With": "Aristoteles",
+    },
+    body: JSON.stringify({}),
+  });
+  if (!response.ok) {
+    if (response.status === 401)
+      window.dispatchEvent(new Event("auth-expired"));
+    if (response.status === 403)
+      window.dispatchEvent(new Event("auth-refresh"));
+    throw await apiError(response);
+  }
+  if (response.status === 204) return undefined as T;
+  const text = await response.text();
+  return (text ? JSON.parse(text) : null) as T;
+}
+
 export async function apiForm<T>(path: string, body: FormData): Promise<T> {
   const response = await fetch(path, {
     method: "POST",

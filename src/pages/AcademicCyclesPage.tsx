@@ -6,6 +6,8 @@ import { useEffect, useState } from "react";
 import { CalendarDays, LockKeyhole, Plus } from "lucide-react";
 import { AppLayout } from "../components/layout/AppLayout";
 import { t } from "../lib/i18n";
+import { useAuth } from "../auth/useAuth";
+import { canManageAdministrators } from "../auth/types";
 import {
   cycleStatus,
   cycleApi,
@@ -18,6 +20,8 @@ import {
 } from "../features/cycles/cycles";
 
 export function AcademicCyclesPage() {
+  const { user } = useAuth();
+  const canDelete = canManageAdministrators(user);
   const navigate = useNavigate();
   const [cycles, setCycles] = useState<AcademicCycle[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
@@ -150,6 +154,7 @@ export function AcademicCyclesPage() {
                         </span>
                       </div>
                       <CycleCardMenu
+                        canDelete={canDelete}
                         onEdit={() => {
                           navigate(`/admin/cycles/${cycle.id}/edit`);
                         }}

@@ -67,6 +67,18 @@ textarea {
   .field { @apply w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-3 text-slate-900 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100; }
   .field-label { @apply mb-2 block text-sm font-medium text-slate-700; }
   .primary-button { @apply inline-flex items-center justify-center gap-2 rounded-xl bg-sky-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-sky-800 disabled:cursor-wait disabled:opacity-60; }
+
+  :is(nav, div):has(> .secondary-button + span + .secondary-button) {
+    @apply flex flex-wrap items-center justify-center gap-2 sm:gap-3;
+  }
+
+  :is(nav, div):has(> .secondary-button + span + .secondary-button) > .secondary-button {
+    @apply inline-flex min-h-10 min-w-[6.5rem] items-center justify-center rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-sky-900 shadow-sm transition-colors hover:border-sky-300 hover:bg-sky-50 hover:text-sky-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-400 disabled:opacity-60 disabled:shadow-none sm:px-4;
+  }
+
+  :is(nav, div):has(> .secondary-button + span + .secondary-button) > span {
+    @apply inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-xl bg-sky-50 px-3 py-2 text-center text-sm font-medium text-sky-900 sm:px-4;
+  }
 }
 
 @keyframes payment-highlight {

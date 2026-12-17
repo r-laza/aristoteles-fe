@@ -1,4 +1,4 @@
-import { api } from "./api";
+import { api, apiDelete } from "./api";
 import type { AdminLevel, Credentials, Person, Role, User } from "../auth/types";
 export const authApi = {
   me: () => api<User>("/api/auth/me"),
@@ -60,9 +60,9 @@ export const peopleApi = {
     },
   ) => api<Person>(`/api/admin/people/users/${id}`, input),
   deleteStudent: (id: number) =>
-    api<{ id: number }>(`/api/admin/people/students/${id}/delete`, {}),
+    apiDelete<{ id: number }>(`/api/admin/people/students/${id}`),
   deleteUser: (id: number) =>
-    api<{ id: number }>(`/api/admin/people/users/${id}/delete`, {}),
+    apiDelete<{ id: number }>(`/api/admin/people/users/${id}`),
   manageAccess: (
     id: number,
     input: { username: string; password?: string; isActive: boolean },

@@ -240,9 +240,8 @@ export function AdminDashboardPage() {
                     displayValue: money(amount),
                     color: {
                       CASH: "#10b981",
-                      TRANSFER: "#0284c7",
                       YAPE: "#7c3aed",
-                      PLIN: "#06b6d4",
+                      QR: "#0284c7",
                     }[method],
                   }))}
                 />
