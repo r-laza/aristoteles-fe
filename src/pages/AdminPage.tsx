@@ -10,6 +10,7 @@ import {
   KeyRound,
   Pencil,
   Plus,
+  Search,
   UserPlus,
   Users,
   X,
@@ -908,6 +909,9 @@ function StudentActions({
 
 function StudentTable({
   people,
+  page,
+  totalPages,
+  onPage,
   onDetails,
   onEdit,
   onAccess,
@@ -916,6 +920,9 @@ function StudentTable({
   notificationEnabled,
 }: {
   people: Person[];
+  page: number;
+  totalPages: number;
+  onPage: (page: number) => void;
   onDetails: (p: Person) => void;
   onEdit: (p: Person) => void;
   onAccess?: (p: Person) => void;
@@ -1038,6 +1045,32 @@ function StudentTable({
           </article>
         ))}
       </div>
+      {totalPages > 1 && (
+        <nav
+          aria-label={t("admin.studentPagination")}
+          className="mt-4 flex items-center justify-center gap-4 border-t border-slate-100 pt-4"
+        >
+          <button
+            type="button"
+            className="secondary-button"
+            disabled={page === 1}
+            onClick={() => onPage(page - 1)}
+          >
+            {t("admin.previous")}
+          </button>
+          <span className="text-sm text-slate-500">
+            {t("admin.pageOf", { page, total: totalPages })}
+          </span>
+          <button
+            type="button"
+            className="secondary-button"
+            disabled={page === totalPages}
+            onClick={() => onPage(page + 1)}
+          >
+            {t("admin.next")}
+          </button>
+        </nav>
+      )}
     </>
   );
 }
@@ -1349,6 +1382,7 @@ function DeletePersonConfirmation({
 }
 
 export function AdminPage() {
+  const studentPageSize = 20;
   const { user, refresh } = useAuth();
   const [permissionsReady, setPermissionsReady] = useState(true);
   const [permissionError, setPermissionError] = useState("");
@@ -1356,6 +1390,8 @@ export function AdminPage() {
   const canManageStaff = canManageAdministrators(user);
   const [people, setPeople] = useState<Person[]>([]);
   const [tab, setTab] = useState<TabRole>("STUDENT");
+  const [studentPage, setStudentPage] = useState(1);
+  const [studentSearch, setStudentSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [modal, setModal] = useState<
@@ -1396,6 +1432,28 @@ export function AdminPage() {
     void load();
   }
   const current = people.filter((person) => person.role === tab);
+  const normalizedStudentSearch = studentSearch.trim().toLocaleLowerCase("es");
+  const studentResults = people.filter(
+    (person) =>
+      person.role === "STUDENT" &&
+      `${person.dni ?? ""} ${person.firstName ?? ""} ${person.lastName ?? ""}`
+        .toLocaleLowerCase("es")
+        .includes(normalizedStudentSearch),
+  );
+  const studentTotalPages = Math.max(
+    1,
+    Math.ceil(studentResults.length / studentPageSize),
+  );
+  const visibleCurrent =
+    tab === "STUDENT"
+      ? studentResults.slice(
+          (studentPage - 1) * studentPageSize,
+          studentPage * studentPageSize,
+        )
+      : current;
+  useEffect(() => {
+    if (studentPage > studentTotalPages) setStudentPage(studentTotalPages);
+  }, [studentPage, studentTotalPages]);
   const tabs: TabRole[] = canManageStaff
     ? ["STUDENT", "TEACHER", "ADMIN"]
     : ["STUDENT"];
@@ -1470,6 +1528,26 @@ export function AdminPage() {
               </button>
             )}
           </div>
+          {tab === "STUDENT" && (
+            <label className="relative mb-6 block w-full sm:max-w-sm">
+              <span className="sr-only">{t("admin.searchStudents")}</span>
+              <Search
+                size={18}
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+              />
+              <input
+                type="search"
+                className="field bg-white pl-10"
+                value={studentSearch}
+                onChange={(event) => {
+                  setStudentSearch(event.target.value);
+                  setStudentPage(1);
+                }}
+                placeholder={t("admin.searchStudentsPlaceholder")}
+              />
+            </label>
+          )}
           {success && (
             <p
               role="status"
@@ -1506,7 +1584,10 @@ export function AdminPage() {
             <>
               {tab === "STUDENT" ? (
                 <StudentTable
-                  people={current}
+                  people={visibleCurrent}
+                  page={studentPage}
+                  totalPages={studentTotalPages}
+                  onPage={setStudentPage}
                   onDetails={(p) => {
                     setSelected(p);
                     setModal("details");
@@ -1562,9 +1643,15 @@ export function AdminPage() {
                   }
                 />
               )}
-              {current.length === 0 && (
+              {(tab === "STUDENT"
+                ? studentResults.length === 0
+                : current.length === 0) && (
                 <p className="py-6 text-center text-slate-500">
-                  {t(`admin.emptyByRole.${tab}`)}
+                  {t(
+                    tab === "STUDENT" && normalizedStudentSearch
+                      ? "admin.noStudentSearchResults"
+                      : `admin.emptyByRole.${tab}`,
+                  )}
                 </p>
               )}
             </>

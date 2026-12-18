@@ -3,6 +3,8 @@ export type PaymentType = "ENROLLMENT" | "PENSION";
 export type PaymentStatus = "PENDING" | "PARTIAL" | "PAID" | "OVERDUE";
 export type Obligation = {
   paymentType: PaymentType;
+  name?: string | null;
+  initialRequired?: boolean;
   period: string | null;
   dueDate: string | null;
   amountDue: string;

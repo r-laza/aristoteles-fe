@@ -92,6 +92,12 @@ export function AdminDashboardPage() {
           tone: "bg-violet-50 text-violet-700",
         },
         {
+          label: t("adminDashboard.cycleTotal"),
+          value: money(summary.cycleTotal),
+          icon: CircleDollarSign,
+          tone: "bg-cyan-50 text-cyan-700",
+        },
+        {
           label: t("adminDashboard.totalCollected"),
           value: money(summary.totalCollected),
           icon: CircleDollarSign,
